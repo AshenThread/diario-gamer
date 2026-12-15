@@ -1174,6 +1174,16 @@ button:disabled {
   line-height: 1.5;
   max-width: 620px;
 }
+.reflexion-resultado {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+  max-width: 62ch;
+}
+.reflexion-resultado p {
+  line-height: 1.5;
+  margin: 0;
+}
 .detail-section {
   padding: 58px 0;
 }

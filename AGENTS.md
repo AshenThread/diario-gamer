@@ -38,6 +38,7 @@ cd frontend && npm run dev | npm run build
 3. Ejecutar los tests (`npm test` en backend) antes de dar una tarea por terminada.
 4. No inventar producto fuera de la ficha / PRD.
 5. Zona horaria de semana y rachas: `America/Guayaquil`.
+6. `XAI_API_KEY` solo se lee en el backend. Si falta, la reflexión responde 503.
 
 ## Hooks
 

@@ -22,6 +22,11 @@ import {
   obtenerProgresoSemanal,
 } from "./api/metasApi";
 import {
+  estadoIa,
+  pedirReflexion,
+  type ReflexionDiario,
+} from "./api/reflexionApi";
+import {
   ESTADOS,
   GENEROS,
   PLATAFORMAS,
@@ -277,6 +282,11 @@ function DetalleJuego({
   ]);
   const [guardandoMeta, setGuardandoMeta] = useState(false);
   const [mostrarFormMeta, setMostrarFormMeta] = useState(false);
+  const [iaDisponible, setIaDisponible] = useState<boolean | null>(null);
+  const [notaReflexion, setNotaReflexion] = useState("");
+  const [reflexion, setReflexion] = useState<ReflexionDiario | null>(null);
+  const [pidiendoReflexion, setPidiendoReflexion] = useState(false);
+  const [errorReflexion, setErrorReflexion] = useState<string | null>(null);
   const tema = temaJuego(juego.nombre);
   const logrosObtenidos = juego.logros.filter((logro) => logro.obtenido).length;
   const porcentajeLogros = juego.logros.length
@@ -323,6 +333,39 @@ function DetalleJuego({
   useEffect(() => {
     void cargarDetalle();
   }, [juego._id]);
+
+  useEffect(() => {
+    let viva = true;
+    estadoIa()
+      .then((estado) => {
+        if (viva) setIaDisponible(estado.disponible);
+      })
+      .catch(() => {
+        if (viva) setIaDisponible(false);
+      });
+    return () => {
+      viva = false;
+    };
+  }, []);
+
+  async function pedirNota() {
+    setPidiendoReflexion(true);
+    setErrorReflexion(null);
+    try {
+      const resultado = await pedirReflexion(
+        juego._id,
+        notaReflexion.trim() || undefined,
+      );
+      setReflexion(resultado);
+    } catch (err) {
+      if (err instanceof ErrorHttp && err.status === 503) {
+        setIaDisponible(false);
+      }
+      setErrorReflexion(textoError(err));
+    } finally {
+      setPidiendoReflexion(false);
+    }
+  }
 
   async function cambiarLogro(logroId: string, obtenido: boolean) {
     try {
@@ -512,6 +555,56 @@ function DetalleJuego({
             </dd>
           </div>
         </dl>
+      </section>
+
+      <section className="detail-section">
+        <p className="eyebrow">Diario</p>
+        <h2 className="glitch-title" aria-label="Reflexión de la ficha">
+          Reflexión de <em>la ficha</em>
+          <span className="glitch-code" aria-hidden="true">
+            GROK // NOTE
+          </span>
+        </h2>
+        <p className="detail-description">
+          Un párrafo a partir de tus sesiones, horas y avance. No inventa
+          partidas.
+        </p>
+        <label>
+          Nota opcional
+          <input
+            maxLength={280}
+            value={notaReflexion}
+            disabled={iaDisponible !== true}
+            onChange={(evento) => setNotaReflexion(evento.target.value)}
+          />
+        </label>
+        <button
+          type="button"
+          disabled={
+            iaDisponible !== true ||
+            pidiendoReflexion ||
+            (resumen?.cantidadPartidas ?? 0) === 0
+          }
+          onClick={() => void pedirNota()}
+        >
+          {pidiendoReflexion ? "Redactando…" : "Pedir reflexión"}
+        </button>
+        {iaDisponible === false ? (
+          <p className="muted">Grok no está activado en este servidor.</p>
+        ) : null}
+        {iaDisponible === true && (resumen?.cantidadPartidas ?? 0) === 0 ? (
+          <p className="muted">Registra una sesión para pedir la reflexión.</p>
+        ) : null}
+        {errorReflexion ? <p className="error">{errorReflexion}</p> : null}
+        {reflexion ? (
+          <div className="reflexion-resultado">
+            <p>{reflexion.reflexion}</p>
+            <p>
+              <strong>Siguiente sesión. </strong>
+              {reflexion.sugerencia}
+            </p>
+          </div>
+        ) : null}
       </section>
 
       <section className="detail-section">
