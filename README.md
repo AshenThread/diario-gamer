@@ -226,6 +226,13 @@ resumen, por lo que los datos se actualizan inmediatamente.
 | PATCH | `/api/metas/:id` | Actualiza meta / hitos / activa |
 | POST | `/api/metas/:id/desactivar` | Desactiva la meta |
 
+### Reflexión (Grok)
+
+| Método | Ruta | Función |
+| --- | --- | --- |
+| GET | `/api/ia` | Dice si Grok está activado, sin llamar a xAI |
+| POST | `/api/videojuegos/:id/reflexion` | Redacta una nota a partir de las sesiones del juego |
+
 ### Errores
 
 El middleware central diferencia:
@@ -236,6 +243,9 @@ El middleware central diferencia:
 | ObjectId inválido o `CastError` | 400 | `ID_INVALIDO` |
 | Documento, logro o ruta inexistente | 404 | `NO_ENCONTRADO` |
 | Conflicto de negocio (p. ej. meta activa duplicada) | 409 | `CONFLICTO` |
+| Grok no activado (falta `XAI_API_KEY`) | 503 | `NO_DISPONIBLE` |
+| Demasiadas reflexiones en un minuto | 429 | `LIMITE` |
+| Grok no respondió o devolvió un texto ilegible | 502 | `SERVICIO_EXTERNO` |
 | Error no previsto | 500 | `INESPERADO` |
 
 Cada respuesta de error incluye `requestId`; los detalles de validación se
@@ -336,6 +346,21 @@ En Git, cada spec se commitó antes que su implementación (`docs(specs)` →
 En la URL pública: crear meta con hitos → registrar partidas → ver progreso y
 racha → alcanzar un hito → provocar 409 de meta duplicada → trazar un criterio
 PRD → historia → ticket → spec → test → código → auditoría.
+
+## Reflexión con Grok
+
+Ismael diseñó la arquitectura del diario: capas en el backend, dominio puro para la semana y la racha, y la ficha que ya reúne sesiones, horas y avance. La reflexión se apoya en eso. Durante MLH Global Hack Week hubo sesiones sobre la tecnología de Grok y xAI; esta función usa esa API para redactar una nota corta a partir de los datos que el diario ya guarda. No sustituye el cálculo del resumen.
+
+La llamada está en [`backend/src/servicios/grokCliente.ts`](./backend/src/servicios/grokCliente.ts) y sale del servidor hacia `https://api.x.ai/v1/chat/completions` (modelo `grok-4.7`, o `XAI_MODEL` si se define). El navegador solo habla con la API propia. `XAI_API_KEY` no se envía al cliente ni se escribe en los logs.
+
+Sin la clave, `GET /api/ia` responde `{ "disponible": false }` y `POST /api/videojuegos/:id/reflexion` responde 503 con código `NO_DISPONIBLE`. El botón «Pedir reflexión» queda desactivado y la ficha sigue usable. Con la clave, el botón redacta `reflexion` y `sugerencia` a partir de hasta ocho sesiones. Hay un tope de 8 peticiones por minuto, un cuerpo máximo de 64 KB, una nota de hasta 280 caracteres y un tiempo de espera de 15 segundos.
+
+Para activarla:
+
+1. En local, copia [`backend/.env.example`](./backend/.env.example) a `backend/.env` y define `XAI_API_KEY`.
+2. En Render, en el servicio `diario-gamer-api`, define `XAI_API_KEY`. En [`render.yaml`](./render.yaml) la variable queda con `sync: false`: el valor se carga en el panel y no entra al repositorio. Vuelve a desplegar el API. El sitio estático no usa esa variable.
+
+La spec está en [`docs/specs/reflexion-grok.md`](./docs/specs/reflexion-grok.md). Los tests simulan la llamada: `npm test` no abre red.
 
 ## Despliegue público
 
