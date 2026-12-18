@@ -4,7 +4,10 @@ import {
   CODIGOS,
   ErrorConflicto,
   ErrorIdInvalido,
+  ErrorLimite,
+  ErrorNoDisponible,
   ErrorNoEncontrado,
+  ErrorServicioExterno,
   ErrorValidacion,
   type CodigoError,
 } from "../errores/erroresHttp";
@@ -28,6 +31,14 @@ export function enviarError(
     cuerpo.detalles = detalles;
   }
   res.status(status).json(cuerpo);
+}
+
+function esCuerpoGrande(err: unknown): boolean {
+  return (
+    typeof err === "object" &&
+    err !== null &&
+    (err as { type?: string }).type === "entity.too.large"
+  );
 }
 
 function esCuerpoJsonInvalido(err: unknown): boolean {
@@ -137,6 +148,34 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
 
   if (err instanceof ErrorConflicto) {
     enviarError(res, 409, CODIGOS.CONFLICTO, err.message, requestId);
+    return;
+  }
+
+  if (err instanceof ErrorNoDisponible) {
+    enviarError(res, 503, CODIGOS.NO_DISPONIBLE, err.message, requestId);
+    return;
+  }
+
+  if (err instanceof ErrorLimite) {
+    res.setHeader("Retry-After", "60");
+    enviarError(res, 429, CODIGOS.LIMITE, err.message, requestId);
+    return;
+  }
+
+  if (err instanceof ErrorServicioExterno) {
+    enviarError(res, 502, CODIGOS.SERVICIO_EXTERNO, err.message, requestId);
+    return;
+  }
+
+  if (esCuerpoGrande(err)) {
+    enviarError(
+      res,
+      400,
+      CODIGOS.VALIDACION,
+      "Validación de esquema",
+      requestId,
+      ["El cuerpo supera el tamaño permitido"],
+    );
     return;
   }
 

@@ -3,6 +3,9 @@ export const CODIGOS = {
   ID_INVALIDO: "ID_INVALIDO",
   NO_ENCONTRADO: "NO_ENCONTRADO",
   CONFLICTO: "CONFLICTO",
+  NO_DISPONIBLE: "NO_DISPONIBLE",
+  LIMITE: "LIMITE",
+  SERVICIO_EXTERNO: "SERVICIO_EXTERNO",
   INESPERADO: "INESPERADO",
 } as const;
 
@@ -42,6 +45,33 @@ export class ErrorConflicto extends Error {
   constructor(mensaje: string) {
     super(mensaje);
     this.name = "ErrorConflicto";
+    Object.setPrototypeOf(this, new.target.prototype);
+  }
+}
+
+export class ErrorNoDisponible extends Error {
+  readonly codigo = CODIGOS.NO_DISPONIBLE;
+  constructor(mensaje: string) {
+    super(mensaje);
+    this.name = "ErrorNoDisponible";
+    Object.setPrototypeOf(this, new.target.prototype);
+  }
+}
+
+export class ErrorLimite extends Error {
+  readonly codigo = CODIGOS.LIMITE;
+  constructor(mensaje: string) {
+    super(mensaje);
+    this.name = "ErrorLimite";
+    Object.setPrototypeOf(this, new.target.prototype);
+  }
+}
+
+export class ErrorServicioExterno extends Error {
+  readonly codigo = CODIGOS.SERVICIO_EXTERNO;
+  constructor(mensaje: string) {
+    super(mensaje);
+    this.name = "ErrorServicioExterno";
     Object.setPrototypeOf(this, new.target.prototype);
   }
 }

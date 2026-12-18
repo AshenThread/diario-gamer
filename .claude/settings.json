@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -c \"import json,sys; d=json.load(sys.stdin); p=d.get('tool_input',{}).get('file_path','') or d.get('tool_input',{}).get('path',''); sys.exit(2 if p.endswith('.env') or '/.env' in p.replace('\\\\\\\\','/') else 0)\""
+            "command": "python3 -c \"import json,sys,os; d=json.load(sys.stdin); p=d.get('tool_input',{}).get('file_path','') or d.get('tool_input',{}).get('path',''); base=os.path.basename(p.replace('\\\\\\\\','/')); sys.exit(2 if base=='.env' or (base.startswith('.env.') and base!='.env.example') else 0)\""
           }
         ]
       }
